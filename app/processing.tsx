@@ -1,7 +1,8 @@
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import Colors from '@/constants/Colors';
+import { usePosts } from '@/context/PostsContext';
 import { mockPosts } from '@/data/mockPosts';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 import { Dimensions, Image, StyleSheet, Text, View } from 'react-native';
 
@@ -9,15 +10,30 @@ const { width } = Dimensions.get('window');
 
 export default function ProcessingScreen() {
     const router = useRouter();
+    const { url } = useLocalSearchParams<{ url: string }>();
+    const { addPost } = usePosts();
 
     useEffect(() => {
         // Navigate home after 3 seconds
         const timer = setTimeout(() => {
+            const newPost = {
+                id: Math.random().toString(36).substring(7),
+                platform: url?.includes('tiktok') ? 'tiktok' : url?.includes('youtube') ? 'youtube' : 'instagram',
+                contentType: 'video',
+                thumbnail: `https://picsum.photos/200/200?random=${Math.floor(Math.random() * 1000)}`,
+                creator: 'New Creator',
+                summary: `Summary for ${url || 'unknown link'}. This is a generated summary for the newly added content.`,
+                category: 'New Content',
+                createdAt: new Date().toISOString(),
+                status: 'completed',
+            };
+            addPost(newPost);
+
             router.dismissAll();
             router.replace('/(tabs)');
         }, 3000);
         return () => clearTimeout(timer);
-    }, []);
+    }, [url]);
 
     return (
         <View style={styles.container}>

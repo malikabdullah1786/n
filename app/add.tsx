@@ -12,11 +12,8 @@ export default function AddPostModal() {
     const handleAdd = () => {
         if (url) {
             // Navigate to processing
-            router.back(); // Close modal first? Or replace?
-            // Better to replace or push on top.
-            // If we close modal, the background is home, then we show processing.
             router.dismiss();
-            router.push('/processing');
+            router.push({ pathname: '/processing', params: { url } });
         }
     };
 

@@ -2,7 +2,8 @@ import CategoryChip from '@/components/ui/CategoryChip';
 import PostCard from '@/components/ui/PostCard';
 import SearchBar from '@/components/ui/SearchBar';
 import Colors from '@/constants/Colors';
-import { categories, filters, mockPosts } from '@/data/mockPosts';
+import { usePosts } from '@/context/PostsContext';
+import { categories, filters } from '@/data/mockPosts';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -12,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { posts } = usePosts();
   const [refreshing, setRefreshing] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState(filters[0]);
 
@@ -78,7 +80,7 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>AI-Generated Videos</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardList}>
-            {mockPosts.map((post) => (
+            {posts.map((post) => (
               <PostCard key={post.id} post={post} onPress={() => handlePostPress(post.id)} />
             ))}
           </ScrollView>
@@ -87,7 +89,7 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Funny Clips</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardList}>
-            {mockPosts.filter(p => p.category === 'Comedy' || p.platform === 'tiktok').map((post) => (
+            {posts.filter(p => p.category === 'Comedy' || p.platform === 'tiktok').map((post) => (
               <PostCard key={`funny-${post.id}`} post={post} onPress={() => handlePostPress(post.id)} />
             ))}
           </ScrollView>

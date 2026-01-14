@@ -1,3 +1,4 @@
+import { PostsProvider } from '@/context/PostsContext';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
@@ -45,25 +46,27 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   return (
-    <ThemeProvider value={DarkTheme}>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }}>
-        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="add" options={{
-          presentation: 'modal',
-          animation: 'slide_from_bottom',
-          headerShown: false
-        }} />
-        <Stack.Screen name="processing" options={{
-          presentation: 'transparentModal',
-          animation: 'fade',
-          headerShown: false
-        }} />
-        <Stack.Screen name="post/[id]" options={{
-          headerShown: false,
-          presentation: 'card'
-        }} />
-      </Stack>
-    </ThemeProvider>
+    <PostsProvider>
+      <ThemeProvider value={DarkTheme}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }}>
+          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="add" options={{
+            presentation: 'modal',
+            animation: 'slide_from_bottom',
+            headerShown: false
+          }} />
+          <Stack.Screen name="processing" options={{
+            presentation: 'transparentModal',
+            animation: 'fade',
+            headerShown: false
+          }} />
+          <Stack.Screen name="post/[id]" options={{
+            headerShown: false,
+            presentation: 'card'
+          }} />
+        </Stack>
+      </ThemeProvider>
+    </PostsProvider>
   );
 }
