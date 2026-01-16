@@ -1,8 +1,9 @@
+import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { PostsProvider } from '@/context/PostsContext';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
@@ -46,27 +47,51 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   return (
-    <PostsProvider>
-      <ThemeProvider value={DarkTheme}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }}>
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="add" options={{
-            presentation: 'modal',
-            animation: 'slide_from_bottom',
-            headerShown: false
-          }} />
-          <Stack.Screen name="processing" options={{
-            presentation: 'transparentModal',
-            animation: 'fade',
-            headerShown: false
-          }} />
-          <Stack.Screen name="post/[id]" options={{
-            headerShown: false,
-            presentation: 'card'
-          }} />
-        </Stack>
-      </ThemeProvider>
-    </PostsProvider>
+    <AuthProvider>
+      <PostsProvider>
+        <ThemeProvider value={DarkTheme}>
+          <StackWrapper />
+        </ThemeProvider>
+      </PostsProvider>
+    </AuthProvider>
+  );
+}
+
+function StackWrapper() {
+  const { user, isLoading } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    const inAuthGroup = segments[0] === '(auth)';
+
+    if (!user && !inAuthGroup) {
+      router.replace('/(auth)/welcome');
+    } else if (user && inAuthGroup) {
+      router.replace('/(tabs)');
+    }
+  }, [user, segments, isLoading]);
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }}>
+      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="add" options={{
+        presentation: 'modal',
+        animation: 'slide_from_bottom',
+        headerShown: false
+      }} />
+      <Stack.Screen name="processing" options={{
+        presentation: 'transparentModal',
+        animation: 'fade',
+        headerShown: false
+      }} />
+      <Stack.Screen name="post/[id]" options={{
+        headerShown: false,
+        presentation: 'card'
+      }} />
+    </Stack>
   );
 }

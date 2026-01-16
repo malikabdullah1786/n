@@ -1,18 +1,59 @@
 import Colors from '@/constants/Colors';
-import { mockPosts } from '@/data/mockPosts';
+import { usePosts } from '@/context/PostsContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Dimensions, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, Linking, Alert } from 'react-native';
 
 const { width } = Dimensions.get('window');
 
 export default function PostDetailScreen() {
     const { id } = useLocalSearchParams();
     const router = useRouter();
-    const post = mockPosts.find(p => p.id === id) || mockPosts[0]; // Fallback
+    const { posts, deletePost } = usePosts();
+
+    // Find post from context instead of mockPosts
+    const post = posts.find(p => p.id === id);
 
     const [showOriginal, setShowOriginal] = useState(false);
+
+    if (!post) {
+        return (
+            <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+                <Text style={{ color: Colors.text }}>Post not found</Text>
+                <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 20 }}>
+                    <Text style={{ color: Colors.primary }}>Go Back</Text>
+                </TouchableOpacity>
+            </View>
+        );
+    }
+
+    const handleDelete = () => {
+        Alert.alert(
+            "Delete Reel",
+            "Are you sure you want to remove this reel from your collection?",
+            [
+                { text: "Cancel", style: "cancel" },
+                {
+                    text: "Delete",
+                    style: "destructive",
+                    onPress: async () => {
+                        await deletePost(post.id);
+                        router.back();
+                    }
+                }
+            ]
+        );
+    };
+
+    const handleOpenURL = async () => {
+        const url = post.url;
+        if (await Linking.canOpenURL(url)) {
+            await Linking.openURL(url);
+        } else {
+            Alert.alert("Error", "Cannot open this URL.");
+        }
+    };
 
     return (
         <View style={styles.container}>
@@ -48,35 +89,42 @@ export default function PostDetailScreen() {
                     {/* Summary */}
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>SUMMARY</Text>
-                        <Text style={styles.summaryText}>{post.summary} {post.summary} {post.summary}</Text>
-                        {/* Repeating summary to simulate length */}
+                        <Text style={styles.summaryText}>{post.summary}</Text>
                     </View>
 
-                    {/* Original Caption */}
-                    <View style={styles.section}>
+                    {/* Transcription (Collapsible) */}
+                     <View style={styles.section}>
                         <TouchableOpacity
                             style={styles.accordionHeader}
                             onPress={() => setShowOriginal(!showOriginal)}
                         >
-                            <Text style={styles.sectionTitle}>ORIGINAL CAPTION</Text>
+                            <Text style={styles.sectionTitle}>TRANSCRIPTION</Text>
                             <Ionicons name={showOriginal ? 'chevron-up' : 'chevron-down'} size={20} color={Colors.textSecondary} />
                         </TouchableOpacity>
 
                         {showOriginal && (
                             <Text style={styles.captionText}>
-                                This is where the original caption from the post would go. It might contain hashtags and other user generated content.\n\n#backscroll #ai #innovation
+                                {post.transcription || "No transcription available."}
                             </Text>
                         )}
                     </View>
 
+                    {/* Original Caption */}
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>CAPTION</Text>
+                        <Text style={styles.captionText} numberOfLines={3}>
+                            {post.caption || "No caption."}
+                        </Text>
+                    </View>
+
                     {/* Actions */}
                     <View style={styles.actions}>
-                        <TouchableOpacity style={styles.actionButton}>
-                            <Text style={styles.actionButtonText}>View Original</Text>
+                        <TouchableOpacity style={styles.actionButton} onPress={handleOpenURL}>
+                            <Text style={styles.actionButtonText}>View on Instagram</Text>
                             <Ionicons name="open-outline" size={18} color={Colors.text} style={{ marginLeft: 8 }} />
                         </TouchableOpacity>
 
-                        <TouchableOpacity style={styles.deleteButton}>
+                        <TouchableOpacity style={styles.deleteButton} onPress={handleDelete}>
                             <Ionicons name="trash-outline" size={20} color={Colors.error} />
                         </TouchableOpacity>
                     </View>

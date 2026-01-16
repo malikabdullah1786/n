@@ -1,6 +1,7 @@
 import GradientButton from '@/components/ui/GradientButton';
 import Input from '@/components/ui/Input';
 import Colors from '@/constants/Colors';
+import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
@@ -8,6 +9,7 @@ import { Keyboard, StyleSheet, Text, TouchableOpacity, TouchableWithoutFeedback,
 
 export default function SignupScreen() {
     const router = useRouter();
+    const { signUp } = useAuth();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
@@ -28,11 +30,12 @@ export default function SignupScreen() {
         setError('');
         setLoading(true);
 
-        // Simulate API call
-        setTimeout(() => {
+        try {
+            await signUp(email);
+        } catch (e) {
+            setError('Failed to sign up');
             setLoading(false);
-            router.replace('/(tabs)');
-        }, 1500);
+        }
     };
 
     return (
