@@ -1,101 +1,109 @@
 import CategoryChip from '@/components/ui/CategoryChip';
 import PostCard from '@/components/ui/PostCard';
-import SearchBar from '@/components/ui/SearchBar';
 import Colors from '@/constants/Colors';
-import { categories, filters, mockPosts } from '@/data/mockPosts';
+import { usePosts } from '@/context/PostsContext';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import { Image, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useState, useMemo } from 'react';
+import { Image, FlatList, RefreshControl, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+const CATEGORIES = ['All', 'Business Ideas', 'Marketing Tips', 'Productivity', 'Case Studies', 'Other'];
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { posts } = usePosts();
   const [refreshing, setRefreshing] = useState(false);
-  const [selectedFilter, setSelectedFilter] = useState(filters[0]);
+  const [selectedFilter, setSelectedFilter] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
+    // In a real app, this would re-fetch from API
     setTimeout(() => {
       setRefreshing(false);
-    }, 2000);
+    }, 1000);
   }, []);
 
   const handlePostPress = (id: string) => {
     router.push(`/post/${id}`);
   };
 
+  const filteredPosts = useMemo(() => {
+    return posts.filter(post => {
+      const matchesCategory = selectedFilter === 'All' || post.category === selectedFilter;
+      const matchesSearch =
+        post.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (post.transcription && post.transcription.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (post.caption && post.caption.toLowerCase().includes(searchQuery.toLowerCase()));
+      return matchesCategory && matchesSearch;
+    }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()); // Most recent first
+  }, [posts, selectedFilter, searchQuery]);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <Text style={styles.headerTitle}>Home</Text>
+          <Text style={styles.headerTitle}>ReelVault</Text>
           <View style={styles.headerLogoContainer}>
-            <Image source={require('@/assets/images/logo.png')} style={{ width: 120, height: 30 }} resizeMode="contain" />
+             {/* Optional Logo */}
           </View>
           <View style={styles.profileIcon} />
         </View>
-        <View style={styles.searchContainer}>
-          <SearchBar />
+
+        {/* Integrated Search Bar */}
+        <View style={styles.searchBarWrapper}>
+             <Ionicons name="search" size={20} color={Colors.textSecondary} style={styles.searchIcon} />
+             <TextInput
+                style={styles.searchInput}
+                placeholder="Search reels..."
+                placeholderTextColor={Colors.textTertiary}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+             />
         </View>
       </View>
 
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.contentContainer}
+      <View style={styles.categoryContainer}>
+        <FlatList
+          horizontal
+          data={CATEGORIES}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterList}
+          keyExtractor={(item) => item}
+          renderItem={({ item }) => (
+            <CategoryChip
+              label={item}
+              isSelected={selectedFilter === item}
+              onPress={() => setSelectedFilter(item)}
+            />
+          )}
+        />
+      </View>
+
+      <FlatList
+        data={filteredPosts}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <PostCard post={item} onPress={() => handlePostPress(item.id)} />
+        )}
+        contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
         }
-      >
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterList}
-        >
-          {filters.map((filter) => (
-            <CategoryChip
-              key={filter}
-              label={filter}
-              isSelected={selectedFilter === filter}
-              onPress={() => setSelectedFilter(filter)}
-            />
-          ))}
-        </ScrollView>
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyStateText}>
+              {searchQuery || selectedFilter !== 'All'
+                ? 'No reels found matching your criteria.'
+                : 'No saved reels yet. Tap + to add one!'}
+            </Text>
+          </View>
+        }
+      />
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Top Categories</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryList}>
-            {categories.slice(0, 4).map((cat) => (
-              <View key={cat} style={styles.categoryBadge}>
-                <Text style={styles.categoryBadgeText}>{cat}</Text>
-              </View>
-            ))}
-          </ScrollView>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>AI-Generated Videos</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardList}>
-            {mockPosts.map((post) => (
-              <PostCard key={post.id} post={post} onPress={() => handlePostPress(post.id)} />
-            ))}
-          </ScrollView>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Funny Clips</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardList}>
-            {mockPosts.filter(p => p.category === 'Comedy' || p.platform === 'tiktok').map((post) => (
-              <PostCard key={`funny-${post.id}`} post={post} onPress={() => handlePostPress(post.id)} />
-            ))}
-          </ScrollView>
-        </View>
-
-        <View style={{ height: 100 }} />
-
-      </ScrollView>
       <TouchableOpacity
         style={styles.fab}
         onPress={() => router.push('/add')}
@@ -127,65 +135,60 @@ const styles = StyleSheet.create({
     height: 40,
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: 'bold',
     color: Colors.text,
-    width: 60, // Fixed width to balance
   },
   headerLogoContainer: {
     flex: 1,
-    alignItems: 'center',
   },
   profileIcon: {
     width: 32,
     height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.surface,
   },
-  searchContainer: {
-
+  searchBarWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surfaceLight,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 48,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
-  container: {
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
     flex: 1,
-    backgroundColor: Colors.background,
+    color: Colors.text,
+    fontSize: 16,
+    height: '100%',
   },
-  contentContainer: {
-    paddingBottom: 20,
+  categoryContainer: {
+    height: 60,
   },
   filterList: {
     paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingVertical: 10,
+    gap: 8,
   },
-  section: {
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.text,
-    marginLeft: 20,
-    marginBottom: 12,
-  },
-  categoryList: {
+  listContent: {
     paddingHorizontal: 20,
+    paddingBottom: 100,
   },
-  categoryBadge: {
-    backgroundColor: Colors.surfaceLight,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 12,
-    marginRight: 8,
+  emptyState: {
+    padding: 40,
+    alignItems: 'center',
   },
-  categoryBadgeText: {
+  emptyStateText: {
     color: Colors.textSecondary,
-    fontSize: 14,
-  },
-  cardList: {
-    paddingHorizontal: 20,
+    fontSize: 16,
+    textAlign: 'center',
   },
   fab: {
     position: 'absolute',
-    bottom: 90, // Adjusted for tab bar height + margin
+    bottom: 40,
     right: 20,
     width: 56,
     height: 56,
